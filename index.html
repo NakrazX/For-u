@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Surprise For You</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #FDF5E6; /* สีครีม */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none; /* ห้ามคลุมดำ */
+        }
+
+        /* --- 1. หน้า Intro (กล่องของขวัญ) --- */
+        #intro-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #FDF5E6;
+            z-index: 1000;
+            transition: opacity 0.8s ease-out;
+        }
+
+        .gift-card {
+            background-color: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            border: 2px solid #FFC0CB;
+            max-width: 350px;
+            width: 90%;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .gift-image {
+            width: 180px;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 3px dashed #FFB7B2;
+        }
+
+        .gift-text {
+            font-size: 24px;
+            color: #555;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .btn-start {
+            background-color: #FF6961;
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            font-size: 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 10px rgba(255, 105, 97, 0.3);
+        }
+        .btn-start:hover { transform: scale(1.05); }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* --- 2. หน้าดอกไม้ --- */
+        #bouquet-container {
+            width: 500px;
+            height: 650px;
+            position: relative;
+            display: none;
+            opacity: 0;
+            transition: opacity 1s ease-in;
+        }
+
+        svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        /* ข้อความแจ้งเตือน "ลองจิ้มดอกไม้ดูสิ" */
+        #hint-text {
+            position: fixed;
+            top: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 10px 20px;
+            border-radius: 20px;
+            color: #FF6961;
+            font-size: 20px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 1s;
+            pointer-events: none;
+        }
+
+        /* กล่องข้อความดอกไม้ */
+        #message-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(255, 255, 255, 0.95);
+            padding: 25px 50px;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            font-size: 26px;
+            font-weight: bold;
+            color: #555;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            z-index: 100;
+            text-align: center;
+            border: 3px solid #FFC0CB;
+            min-width: 250px;
+        }
+        #message-box.active {
+            opacity: 1;
+            transform: translate(-50%, -65%);
+        }
+
+        .flower-group {
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-origin: center bottom;
+        }
+        .flower-group:hover {
+            transform: scale(1.25);
+            z-index: 10;
+        }
+        /* ดอกที่ดูแล้วจะจางลงนิดนึงจะได้รู้ว่ากดแล้ว */
+        .flower-group.viewed {
+            filter: brightness(0.9);
+        }
+
+        /* --- 3. หน้าขอเป็นแฟน (Proposal) --- */
+        #proposal-screen {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #FFF0F5; /* ชมพูอ่อนมาก */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 1s;
+        }
+
+        .proposal-img {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 5px solid #FF69B4;
+            margin-bottom: 20px;
+            animation: heartbeat 1.5s infinite;
+        }
+
+        .proposal-text {
+            font-size: 40px;
+            color: #FF1493;
+            font-weight: bold;
+            margin-bottom: 40px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .buttons-container {
+            display: flex;
+            gap: 50px;
+            position: relative; /* ให้ปุ่มวิ่งอ้างอิงหน้าจอได้ง่าย */
+        }
+
+        .btn-prop {
+            padding: 15px 40px;
+            font-size: 24px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .btn-yes {
+            background-color: #32CD32;
+            color: white;
+            box-shadow: 0 5px 15px rgba(50, 205, 50, 0.4);
+        }
+        .btn-yes:hover { transform: scale(1.1); }
+
+        .btn-no {
+            background-color: #FF4500;
+            color: white;
+            position: absolute; /* เพื่อให้ขยับไปมาได้อิสระ */
+            box-shadow: 0 5px 15px rgba(255, 69, 0, 0.4);
+            /* เพิ่ม transition ให้การเคลื่อนที่สมูทขึ้นนิดหน่อย */
+            transition: left 0.2s ease, top 0.2s ease; 
+        }
+
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            15% { transform: scale(1.1); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- 4. Popup สำเร็จ (Celebration) --- */
+        #celebration-popup {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        .celebrate-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .celebrate-img {
+            width: 300px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        .celebrate-text {
+            font-size: 36px;
+            color: #FF69B4;
+            font-weight: bold;
+        }
+        @keyframes popIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+
+        /* หน้าคั่นเปลี่ยนฉาก */
+        #transition-msg {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 32px;
+            color: #555;
+            background: rgba(255,255,255,0.9);
+            padding: 30px;
+            border-radius: 15px;
+            display: none;
+            z-index: 1500;
+            text-align: center;
+            border: 2px solid #FFB7B2;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="intro-screen">
+        <div class="gift-card">
+            <img src="me.png" alt="Gift" class="gift-image">
+            <div class="gift-text">เค้ามีอะไรจะให้</div>
+            <button class="btn-start" onclick="openGift()">รับ</button>
+        </div>
+    </div>
+
+    <div id="hint-text">ลองจิ้มดอกไม้ดูสิ (0/20)</div>
+    <div id="bouquet-container">
+        <svg id="canvas" viewBox="0 0 400 550"></svg>
+    </div>
+    <div id="message-box">ข้อความ</div>
+
+    <div id="transition-msg">สุดท้ายแล้วเค้ามีอะไรจะบอก...</div>
+
+    <div id="proposal-screen">
+        <img src="https://cdn-icons-png.flaticon.com/512/2904/2904973.png" class="proposal-img">
+        <div class="proposal-text">เป็นแฟนกันนะ?</div>
+        
+        <div class="buttons-container">
+            <button class="btn-prop btn-yes" onclick="sayYes()">เป็น</button>
+            <button class="btn-prop btn-no" id="btnNo" onmouseover="moveButton()" onclick="moveButton()">ไม่เป็น</button>
+        </div>
+    </div>
+
+    <div id="celebration-popup">
+        <div class="celebrate-content">
+            <img src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExN3Jzb213aDJ6bWk3ZnpmOG5oMnZqdW44eGZ3b3g0bzJ6eXJ6eXJ6eSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWRfZ3QmY3Q9Zw/TdfyKrN7HGTIY/giphy.gif" class="celebrate-img">
+            <div class="celebrate-text">เย่ๆๆๆๆๆๆๆๆๆๆๆๆ ❤️</div>
+        </div>
+    </div>
+
+    <script>
+        let viewedFlowers = 0;
+        const totalFlowers = 20;
+
+        function openGift() {
+            const intro = document.getElementById('intro-screen');
+            const bouquet = document.getElementById('bouquet-container');
+            const hint = document.getElementById('hint-text');
+            
+            intro.style.opacity = '0';
+            setTimeout(() => {
+                intro.style.display = 'none';
+                bouquet.style.display = 'block';
+                setTimeout(() => {
+                    bouquet.style.opacity = '1';
+                    hint.style.opacity = '1'; 
+                }, 50);
+            }, 800);
+        }
+
+        class Flower {
+            constructor(x, y, type, color, centerColor, message) {
+                this.x = x; this.y = y; this.type = type; 
+                this.color = color; this.centerColor = centerColor;
+                this.message = message;
+                this.isViewed = false; 
+            }
+
+            render(svgContainer) {
+                const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                group.setAttribute("class", "flower-group");
+                
+                const stem = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                const controlX = (this.x + 200) / 2 + (Math.random() * 30 - 15); 
+                stem.setAttribute("d", `M${this.x},${this.y} Q${controlX},380 200,450`);
+                stem.setAttribute("stroke", "#6B8E23"); stem.setAttribute("stroke-width", "3.5"); stem.setAttribute("fill", "none");
+                svgContainer.insertBefore(stem, svgContainer.firstChild);
+
+                const headGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                if (this.type === 'daisy') {
+                    for (let i = 0; i < 10; i++) {
+                        const petal = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                        petal.setAttribute("cx", 0); petal.setAttribute("cy", -14); petal.setAttribute("rx", 6); petal.setAttribute("ry", 16);
+                        petal.setAttribute("fill", this.color); petal.setAttribute("transform", `rotate(${i * 36})`);
+                        headGroup.appendChild(petal);
+                    }
+                    const center = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    center.setAttribute("r", 9); center.setAttribute("fill", this.centerColor); headGroup.appendChild(center);
+                } else if (this.type === 'tulip') {
+                    const petal = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    petal.setAttribute("d", "M-12,0 C-12,18 12,18 12,0 C12,-18 -6,-24 0,-12 C6,-24 -12,-18 -12,0");
+                    petal.setAttribute("fill", this.color); petal.setAttribute("transform", "scale(1.4)"); headGroup.appendChild(petal);
+                } else if (this.type === 'round') {
+                    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    circle.setAttribute("r", 12); circle.setAttribute("fill", this.color);
+                    const shine = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    shine.setAttribute("cx", -4); shine.setAttribute("cy", -4); shine.setAttribute("r", 4); shine.setAttribute("fill", "rgba(255,255,255,0.3)");
+                    headGroup.appendChild(circle); headGroup.appendChild(shine);
+                }
+
+                headGroup.setAttribute("transform", `translate(${this.x}, ${this.y})`);
+                
+                headGroup.addEventListener('mouseenter', () => {
+                    this.showMessage();
+                    this.checkViewed(group);
+                });
+                headGroup.addEventListener('click', () => {
+                    this.showMessage();
+                    this.checkViewed(group);
+                });
+                headGroup.addEventListener('mouseleave', () => this.hideMessage());
+
+                svgContainer.appendChild(headGroup);
+            }
+
+            showMessage() {
+                const msgBox = document.getElementById('message-box');
+                msgBox.innerText = this.message;
+                msgBox.style.color = (this.color === '#FFFFFF' || this.color === '#FBF8CC') ? '#DB7093' : this.color;
+                msgBox.style.borderColor = this.color;
+                msgBox.classList.add('active');
+            }
+
+            hideMessage() {
+                document.getElementById('message-box').classList.remove('active');
+            }
+
+            checkViewed(element) {
+                if (!this.isViewed) {
+                    this.isViewed = true;
+                    viewedFlowers++;
+                    element.classList.add('viewed');
+                    document.getElementById('hint-text').innerText = `ลองจิ้มดอกไม้ดูสิ (${viewedFlowers}/${totalFlowers})`;
+                    
+                    if (viewedFlowers === totalFlowers) {
+                        setTimeout(goToProposal, 2000); 
+                    }
+                }
+            }
+        }
+
+        function goToProposal() {
+            const bouquet = document.getElementById('bouquet-container');
+            const hint = document.getElementById('hint-text');
+            const transMsg = document.getElementById('transition-msg');
+            const proposal = document.getElementById('proposal-screen');
+
+            bouquet.style.opacity = '0';
+            hint.style.opacity = '0';
+            
+            transMsg.style.display = 'block';
+
+            setTimeout(() => {
+                bouquet.style.display = 'none';
+                hint.style.display = 'none';
+                transMsg.style.display = 'none';
+                
+                proposal.style.display = 'flex';
+                const btnNo = document.getElementById('btnNo');
+                
+                // รีเซ็ตตำแหน่งปุ่มให้กลับมาที่เดิมก่อน
+                btnNo.style.position = 'static'; 
+                btnNo.style.left = 'auto';
+                btnNo.style.top = 'auto';
+                
+                setTimeout(() => {
+                    proposal.style.opacity = '1';
+                }, 100);
+            }, 3000); 
+        }
+
+        // --- ฟังก์ชันปุ่มวาร์ปหนี (แก้ไขแล้ว) ---
+        function moveButton() {
+            const btn = document.getElementById('btnNo');
+            
+            // เปลี่ยนเป็น absolute เพื่อให้ย้ายได้อิสระ
+            btn.style.position = 'absolute';
+
+            // คำนวณขอบเขตหน้าจอ
+            const screenWidth = window.innerWidth;
+            const screenHeight = window.innerHeight;
+
+            // ขนาดปุ่ม
+            const btnWidth = btn.offsetWidth;
+            const btnHeight = btn.offsetHeight;
+
+            // พื้นที่ที่ปุ่มสามารถอยู่ได้ (ความกว้างหน้าจอ - ความกว้างปุ่ม - ขอบนิดหน่อย)
+            // เพื่อไม่ให้ปุ่มล้นออกนอกจอ
+            const maxX = screenWidth - btnWidth - 20; 
+            const maxY = screenHeight - btnHeight - 20;
+
+            const randomX = Math.random() * maxX;
+            const randomY = Math.random() * maxY;
+
+            // ตรวจสอบไม่ให้ค่าน้อยกว่า 0 (กันพลาด)
+            btn.style.left = Math.max(10, randomX) + 'px';
+            btn.style.top = Math.max(10, randomY) + 'px';
+        }
+
+        function sayYes() {
+            document.getElementById('celebration-popup').style.display = 'flex';
+        }
+
+        let flowersData = [
+            { x: 200, y: 100, type: 'daisy', color: '#FFB7B2', center: '#FFF', msg: 'ขอบคุณที่คอยดูแลเค้าครับอ้วน :)' },
+            { x: 150, y: 120, type: 'tulip', color: '#FF6961', center: null, msg: 'เค้าชอบเธอ ♥' },
+            { x: 250, y: 115, type: 'daisy', color: '#C7CEEA', center: '#FFD700', msg: 'ไปล้างมือล้างเท้าเดี๋ยวนี้' },
+            { x: 100, y: 140, type: 'round', color: '#FF9AA2', center: null, msg: 'อย่าเคี้ยวจ้อบแจ๊บ' },
+            { x: 300, y: 135, type: 'daisy', color: '#E0BBE4', center: '#FFF', msg: 'เธอสู้ๆน้า' },
+            { x: 180, y: 160, type: 'daisy', color: '#FFDAC1', center: '#FF6961', msg: 'ไอ่ทุเร่ด' },
+            { x: 220, y: 165, type: 'tulip', color: '#B5EAD7', center: null, msg: 'มีอะไรบอกเค้าได้น้า' },
+            { x: 270, y: 180, type: 'round', color: '#FBF8CC', center: null, msg: 'เธอเห็นเค้าเป็นเซ็กออฟเจค' },
+            { x: 130, y: 175, type: 'daisy', color: '#D5AAFF', center: '#FFF', msg: 'เธอเป็นอะไรมั้ย' },
+            { x: 320, y: 190, type: 'tulip', color: '#98DDCA', center: null, msg: 'Good Luck with your exam ka' },
+            { x: 80, y: 195, type: 'daisy', color: '#FDE4CF', center: '#FF6961', msg: 'ไอ่เบียวเอ้ย' },
+            { x: 160, y: 220, type: 'daisy', color: '#FFD700', center: '#555', msg: 'เค้าหิวววววว' },
+            { x: 240, y: 225, type: 'round', color: '#E2F0CB', center: null, msg: 'โอเคค่ะ' },
+            { x: 110, y: 240, type: 'tulip', color: '#FF9CEE', center: null, msg: 'เค้าไม่ใช่คนขี้ประชดนะ' },
+            { x: 290, y: 235, type: 'daisy', color: '#85E3FF', center: '#FFF', msg: 'เก่งมากก' },
+            { x: 200, y: 250, type: 'daisy', color: '#B9FBC0', center: '#FFD700', msg: 'ฮืออออออออออออ' },
+            { x: 140, y: 270, type: 'round', color: '#FFABAB', center: null, msg: 'ไอ่ลามก' },
+            { x: 260, y: 265, type: 'tulip', color: '#85E3FF', center: null, msg: 'เค้าชอบเธอมากๆๆที่สุดในโลก' },
+            { x: 180, y: 285, type: 'daisy', color: '#FFC8DD', center: '#FFD700', msg: 'เค้าคิดถึงเธอ' },
+            { x: 220, y: 290, type: 'round', color: '#A0E7E5', center: null, msg: 'น่ารักจังงง' }
+        ];
+
+        function initBouquet() {
+            const canvas = document.getElementById('canvas');
+            flowersData.sort((a, b) => a.y - b.y);
+
+            flowersData.forEach(data => {
+                const flower = new Flower(data.x, data.y, data.type, data.color, data.center, data.msg);
+                flower.render(canvas);
+            });
+
+            const bowGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            bowGroup.setAttribute("transform", "translate(200, 450)");
+            
+            const bowPath = "M0,0 C-35,-25 -60,15 -10,15 L0,5 L10,15 C60,15 35,-25 0,0";
+            const bow = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            bow.setAttribute("d", bowPath);
+            bow.setAttribute("fill", "#FFB7B2");
+            bow.setAttribute("stroke", "#E5989B");
+            bow.setAttribute("stroke-width", "2");
+
+            const ribbon = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            ribbon.setAttribute("d", "M0,5 Q-20,40 -25,70 M0,5 Q20,40 25,70");
+            ribbon.setAttribute("stroke", "#FFB7B2");
+            ribbon.setAttribute("stroke-width", "8");
+            ribbon.setAttribute("fill", "none");
+            ribbon.setAttribute("stroke-linecap", "round");
+
+            bowGroup.appendChild(ribbon);
+            bowGroup.appendChild(bow);
+            canvas.appendChild(bowGroup);
+        }
+
+        initBouquet();
+    </script>
+</body>
+</html>
